@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Lane — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b2350 0%, #171233 55%, #0d0a24 100%);
+    color: #f4ecd8;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app { width: 1280px; height: 800px; margin: 0 auto; padding: 14px 18px 12px; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 330px; }
+  .brand .lamp {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, #ffe9a8 0%, #ffb84d 45%, #e2641e 78%, #8f2f10 100%);
+    box-shadow: 0 0 22px 4px rgba(255, 170, 60, .55), inset 0 -6px 10px rgba(120,40,0,.45);
+    position: relative; flex: none;
+  }
+  .brand .lamp::before, .brand .lamp::after {
+    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    width: 18px; height: 5px; border-radius: 2px; background: #7a2c12;
+  }
+  .brand .lamp::before { top: -3px; } .brand .lamp::after { bottom: -3px; }
+  h1 { font-size: 27px; letter-spacing: .4px; line-height: 1.05; color: #ffe9b0; text-shadow: 0 2px 10px rgba(255,160,40,.35); }
+  h1 small { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: 2.6px; color: #b9a8e8; text-transform: uppercase; }
+  .stats { display: flex; gap: 10px; margin-left: auto; }
+  .stat {
+    background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+    border: 1px solid rgba(255, 214, 140, .28); border-radius: 12px;
+    padding: 6px 14px 7px; text-align: center; min-width: 92px;
+  }
+  .stat .k { font-size: 10.5px; letter-spacing: 2px; color: #cbbcf5; text-transform: uppercase; }
+  .stat .v { font-size: 23px; font-weight: 800; line-height: 1.12; color: #fff3d6; font-variant-numeric: tabular-nums; }
+  .stat.warn .v { color: #ff7a6b; }
+  .stat .v .sub { font-size: 14px; color: #cbbcf5; font-weight: 600; }
+  main { display: flex; gap: 14px; margin-top: 8px; }
+  .panel { position: relative; }
+  .panel .tag {
+    position: absolute; top: 10px; left: 12px; z-index: 3;
+    font-size: 11px; font-weight: 800; letter-spacing: 2.4px;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(13, 10, 36, .72); border: 1px solid rgba(255,214,140,.45); color: #ffe9b0;
+  }
+  .panel .tag.right { left: auto; right: 12px; color: #a8e6ff; border-color: rgba(140,220,255,.45); }
+  canvas.scene {
+    display: block; width: 612px; height: 566px; border-radius: 16px; cursor: crosshair;
+    border: 2px solid rgba(255, 214, 140, .35);
+    box-shadow: 0 14px 34px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.4);
+    background: #1a1440;
+  }
+  footer { margin-top: 10px; display: flex; align-items: stretch; gap: 12px; height: 86px; }
+  #logbox {
+    flex: 1; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    border: 1px solid rgba(255,214,140,.25); border-radius: 14px; padding: 8px 14px; overflow: hidden;
+  }
+  #logbox .head { display: flex; align-items: center; gap: 12px; }
+  #logbox .head .t { font-size: 11px; font-weight: 800; letter-spacing: 2.2px; color: #cbbcf5; text-transform: uppercase; }
+  #pips { display: flex; gap: 5px; }
+  .pip { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,214,140,.55); background: rgba(0,0,0,.35); }
+  .pip.on { background: radial-gradient(circle at 50% 40%, #ffe9a8, #ff9d2e); box-shadow: 0 0 9px rgba(255,170,60,.8); border-color: #ffd98c; }
+  #message { margin-left: auto; font-size: 14.5px; font-weight: 700; color: #ffe9b0; }
+  #chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .chip {
+    font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: rgba(255, 176, 66, .16); border: 1px solid rgba(255,190,90,.5); color: #ffe2ae;
+  }
+  .chip.empty { background: transparent; border-style: dashed; color: #9d8fd0; }
+  .controls { display: flex; flex-direction: column; gap: 8px; width: 308px; }
+  .row { display: flex; gap: 8px; }
+  button {
+    flex: 1; font: inherit; font-size: 14.5px; font-weight: 800; letter-spacing: .3px;
+    padding: 9px 6px; border-radius: 11px; cursor: pointer; color: #2a1602;
+    background: linear-gradient(180deg, #ffd98c, #ffab3d); border: 1px solid #c97a1e;
+    box-shadow: 0 3px 0 #9c5a12, 0 6px 14px rgba(0,0,0,.4);
+  }
+  button:hover { filter: brightness(1.07); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #9c5a12; }
+  button.ghost { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); color: #f4ecd8; border-color: rgba(255,214,140,.4); box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  button:disabled { opacity: .45; cursor: default; filter: none; }
+  .keys { font-size: 11.5px; color: #a793dd; text-align: center; letter-spacing: .2px; }
+  .keys b { color: #e6dbff; }
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(9, 6, 28, .58); z-index: 10; backdrop-filter: blur(2px);
+  }
+  #overlay.show { display: flex; }
+  .card {
+    width: 560px; border-radius: 20px; padding: 30px 38px 26px; text-align: center;
+    background: linear-gradient(180deg, #2e2560, #1c1547);
+    border: 2px solid rgba(255, 214, 140, .55);
+    box-shadow: 0 24px 60px rgba(0,0,0,.65), 0 0 44px rgba(255,170,60,.18);
+  }
+  .card .kicker { font-size: 12px; font-weight: 800; letter-spacing: 3.4px; color: #b9a8e8; text-transform: uppercase; }
+  .card h2 { font-size: 40px; color: #ffe9b0; margin: 6px 0 4px; text-shadow: 0 3px 16px rgba(255,160,40,.4); }
+  .card p { font-size: 15.5px; line-height: 1.55; color: #e9e0ff; }
+  .card .levels { display: flex; gap: 10px; margin: 18px 0 6px; }
+  .card .lv {
+    flex: 1; border-radius: 13px; padding: 12px 8px 10px; cursor: pointer;
+    background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,214,140,.35);
+  }
+  .card .lv.sel { background: rgba(255,176,66,.2); border-color: #ffb84d; box-shadow: 0 0 16px rgba(255,170,60,.35); }
+  .card .lv .n { font-size: 16px; font-weight: 800; color: #fff3d6; }
+  .card .lv .d { font-size: 12px; color: #cbbcf5; margin-top: 3px; line-height: 1.45; }
+  .card .big {
+    margin-top: 16px; width: 100%; font-size: 19px; padding: 13px; border-radius: 13px;
+  }
+  .card table { width: 100%; margin: 14px 0 4px; border-collapse: collapse; font-size: 15px; }
+  .card td { padding: 6px 4px; border-bottom: 1px solid rgba(255,214,140,.18); color: #e9e0ff; text-align: left; }
+  .card td:last-child { text-align: right; font-weight: 800; color: #ffe9b0; font-variant-numeric: tabular-nums; }
+  .card .stars { font-size: 34px; letter-spacing: 8px; color: #ffb84d; text-shadow: 0 0 18px rgba(255,170,60,.7); margin: 4px 0 2px; }
+  .card .stars .off { color: rgba(255,255,255,.22); text-shadow: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="lamp"></div>
+      <h1>Lantern Lane<small>Spot the Difference</small></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">Scene</div><div class="v" id="st-level">1<span class="sub"> / 3</span></div></div>
+      <div class="stat"><div class="k">Found</div><div class="v" id="st-found">0<span class="sub"> / 7</span></div></div>
+      <div class="stat" id="st-timebox"><div class="k">Time</div><div class="v" id="st-time">2:00</div></div>
+      <div class="stat"><div class="k">Combo</div><div class="v" id="st-combo">×1</div></div>
+      <div class="stat"><div class="k">Score</div><div class="v" id="st-score">0</div></div>
+    </div>
+  </header>
+  <main>
+    <div class="panel"><div class="tag">ORIGINAL</div><canvas class="scene" id="cv-left" width="612" height="566"></canvas></div>
+    <div class="panel"><div class="tag right">THE TWIN</div><canvas class="scene" id="cv-right" width="612" height="566"></canvas></div>
+  </main>
+  <footer>
+    <div id="logbox">
+      <div class="head">
+        <div class="t">Differences found</div>
+        <div id="pips"></div>
+        <div id="message">Click a spot that differs between the two pictures.</div>
+      </div>
+      <div id="chips"></div>
+    </div>
+    <div class="controls">
+      <div class="row">
+        <button id="btn-hint">Hint · 3</button>
+        <button id="btn-pause" class="ghost">Pause</button>
+        <button id="btn-restart" class="ghost">Restart</button>
+      </div>
+      <div class="keys"><b>Click</b> either picture · <b>Arrows + Space</b> mark · <b>H</b> hint · <b>P</b> pause · <b>M</b> sound</div>
+    </div>
+  </footer>
+</div>
+<div id="overlay"></div>
+<script src="src/game.js"></script>
+</body>
+</html>
